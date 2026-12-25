@@ -1,85 +1,72 @@
-# 分支与任务规范
+# 任务与分支
 
-> 适用：所有新任务。`versions/` 中的历史归档保持冻结，不按本规范追溯重编。
+| 适用版本 | v1.5.0+ |
+| --- | --- |
+| 状态 | Active |
+| 任务 | [009](../versions/v1.5.0/tasks/009-v15-archive-and-prisk-workflow.md) |
+| 分支 | `docs/009-v15-archive-and-prisk-workflow` |
 
-本文件是分支命名、任务编号与发版封箱的唯一来源。`AGENTS.md`、`docs/standards/development-process.md` 与 PR 模板只保留摘要或引用，不重复定义。
+本文件是任务身份、YAML 前言、四节两段式结构、分支命名与里程碑归档规则的唯一来源；`AGENTS.md`、`development-process.md` 与 PR 模板只保留摘要或引用，不重复定义。
 
-## 1. 分支命名
+## 每个变更都有任务
 
-格式：
+任何变更，不论规模，都必须有一条任务记录。取消原先按规模豁免小改动任务的例外，确保每项主干变更均可追溯。
+
+同一目标下的后续提交和评审修复继续使用同一条任务、同一条分支，不另取任务编号。
+
+任务编号是跨版本的永久身份：三位数字，全局单调递增，已使用的编号不重编、不复用。版本目录不把编号从 `001` 重新开始。
+
+- **`v1`–`v1.4` 早期历史资产**：保持冻结归档原貌，其版本内旧编号不追溯改写，也不占用全局三位编号序列。
+- **`001`–`009`**：已随 `v1.5.0` 里程碑冻结归档，移入 [docs/versions/v1.5.0/tasks/](../versions/v1.5.0/tasks/)（其中 `002` 为历史未竟延期记录，已在 `v1.5.0` 说明中记清遗留边界；`009` 落实收工任务同步冻结新规）。
+- **`010` 及后续活动任务**：实时状态与**下一个未使用的任务编号**统一以 [活动任务工作区](../tasks/README.md) 为准。
+
+任务状态只使用 `Proposed`、`In Progress`、`Accepted`。不使用 `Archived` 或 `Deferred` 作为内部状态值；未通过明确验收前保持 `In Progress` 或 `Proposed`。
+
+## 记录形式
+
+任务记录基于标准模板 [`docs/tasks/_task-template.md`](../tasks/_task-template.md) 创建，以 Markdown 文件保存于 `docs/tasks/NNN-short-name.md`。
+
+YAML 元数据写在文件开头的前言里（共 6 项必填字段）：
+
+- `task_id`：三位数字字符串（如 `"010"`）
+- `target_version`：目标版本（三段式，如 `"v1.6.0"`）
+- `title`：任务标题
+- `status`：`Proposed` / `In Progress` / `Accepted`
+- `branch`：承载该工作的 Git 分支名
+- `date`：创建或最近更新日期（`YYYY-MM-DD`）
+
+正文统一采用**四节两段式结构**（按任务大小弹性伸缩，不凑字数、不罗列全量改动文件清单）：
+
+- **开工前填写（未经确认禁止改代码；已通过 `/plan` 批准或明确跳过的除外）**：
+  1. **目标与边界（Goals & Scope）**：简述改前痛点与改后系统行为变化，并列出做什么 / 不做什么（仅记录技术与产品边界，不写日常流程套话）；
+  2. **设计与取舍（Design & Trade-offs）**：核心设计、核心契约与不变量（按需）及真取舍理由（若属易被后续会话推翻的跨模块/长期契约拍板，另抽 20–40 行轻量 ADR 放至 `docs/adr/`）；
+- **完工后补齐**：
+  3. **验证与关键变更（Verification & Key Changes）**：关键模块入口指针（2–5 行）、改动的既有测试与理由（有才写），以及按改动范围执行的真实验证结果；
+  4. **遗留与已知边界（Follow-ups & Known Boundaries）**：按主题记录待后续承接事项（不写死后续任务编号，无则略去）以及客观存在的系统或部署边界。
+
+任务编号、文件名前缀、前言中的 `branch` 与 Git 分支必须保持一对一严格一致。
+
+## 分支形式与 Pull Request
+
+分支类型只使用 `feat`、`fix`、`docs`、`refactor`、`chore`、`exp`。
+
+分支命名形式为：
 
 ```text
-<type>/<id>-<short-description>
+<type>/<三位任务编号>-<短英文名>
 ```
 
-| 部分 | 规则 |
-| --- | --- |
-| `type` | 受控类型：`feat`、`fix`、`docs`、`refactor`、`chore`、`exp` |
-| `id` | 任务编号的数字部分，至少三位，与 `TNNN` 一致 |
-| `short-description` | 全小写英文 kebab-case，只说明这次做什么 |
+- 短英文名严格使用全小写英文字母、数字和连字符（kebab-case），严禁大写、下划线、空格、中文或版本号（如 `v1.6`）。
+- 示例：`feat/010-qa-member-avatars`、`fix/011-mobile-nav-spacing`、`docs/012-v16-release-archive`。
+- 从最新 `main` 切出一条短期分支；合入 `main` 后立即删除本地与远端分支，不再复用。
+- Pull Request 标题格式：`<type>(<scope>): <summary> [NNN]`（例如 `docs(workflow): archive v1.5.0 and align prisk workflow [009]`）；正文按 `.github/pull_request_template.md` 填写，链接任务文档并说明范围、数据/部署影响、验证结果与遗留风险。
 
-- 严格全小写、短横线连接；不得使用大写、下划线、空格或中文。
-- 分支名严禁带版本号（如 `v1.5`），版本只出现在 `versions/` 目录。
-- 示例：`feat/002-ast-detectors`、`fix/003-nav-padding`、`refactor/003-doc-governance`。
+## 归档规则
 
-## 2. 分支生命周期
-
-1. 从最新 `main` 切出，一条任务对应一条短期分支。
-2. 同一任务的后续修改留在同一条分支，不为同一功能另开分支。
-3. PR 合入 `main` 后立即删除该分支（本地和远端），不再复用。
-4. 继续历史延期项时，按新编号新建分支，不恢复已删除的旧分支。
-
-## 3. 编号与任务文件
-
-- 编号全局单调自增：`T001`、`T002`、`T003`……跨版本绝不重置。
-- 任务文档路径为 `docs/tasks/NNN-kebab-topic.md`，frontmatter 的 `id` 为 `TNNN`。
-- 文件名、frontmatter `id` 与分支名中的数字必须一致。
-- 正文、提交说明和 PR 中引用任务时统一写 `TNNN`（如 `T001`）。
-- 历史归档中的旧版本编号（如 001、006）不追溯改写，也不占用新序列。
-- 当前序列：`T001` 为 v1.5 文档标准化（Accepted，仍在 `tasks/` 等待封箱），`T002` 为原 `006` 延期项，`T003` 为本次文档重构；下一条从 `T004` 继续。新编号取已有 `T` 编号最大值加一，冻结归档中的旧版本编号不参与计算。
-
-## 4. 任务生命周期
-
-任务文档使用 YAML frontmatter，字段契约见 `docs/schemas/task-frontmatter.schema.json`，模板见 `docs/tasks/_template.md`。
-
-| 状态 | 含义 | 存放位置 |
-| --- | --- | --- |
-| `In Progress` | 已建分支，正在实现或验证 | `docs/tasks/` |
-| `Accepted` | 检查与验收通过，等待发版封箱 | `docs/tasks/` |
-| `Deferred` | 暂停推进；保留已验证事实与未完成边界 | `docs/tasks/` |
-
-- 活跃与延期任务都放在 `docs/tasks/`，不再建立 `iterations/`、`backlog/` 等平行目录。
-- 延期任务的 frontmatter 写 `branch: null`。
-- 不改变外部行为的小错字或局部维护，可只写在提交说明与 PR 中，不必新建任务文档。
-- 任务文档只记录真实结果：检查结果使用 `PASS`、`FAIL`、`未验证`，不把计划写成结果。
-- 有多种真实实现方式时，用短文或简表写下取舍；不要求加权决策矩阵。
-
-## 5. Pull Request
-
-- 标题：`<type>(<scope>): <summary> [TNNN]`，例如 `docs(docs): restructure docs and branch rules [T003]`。
-- 正文写明任务编号和任务文档路径，说明范围、数据/部署影响、检查结果与遗留风险。
-- 涉及多个模块、部署、安全或数据边界，或以后还会重做的技术选择，在任务文档的「方案与技术影响」中写清楚取舍和影响范围。
-
-## 6. 发版封箱
-
-当积累若干 `Accepted` 任务、需要发版时：
-
-1. 新建 `docs/versions/<版本号>/`。
-2. 只把 `Accepted` 任务文档移入该目录；`In Progress` 和 `Deferred` 任务留在 `docs/tasks/`。
-3. 写 `docs/versions/<版本号>/README.md`，汇总版本内容与验证证据。
-4. 更新 `docs/README.md` 与 `docs/versions/README.md` 入口，不保留空壳目录。
-5. 归档后该版本物理冻结：不重写正文，只允许修复失效的相对链接。
-6. 不创建 `registry.yaml`、任务清单或任何与目录内容重复的索引文件。
-
-```mermaid
-flowchart LR
-  A[main] --> B["tasks/NNN-*.md<br/>In Progress"]
-  B --> C[实现与检查]
-  C --> D["PR: [TNNN]"]
-  D --> E[合并 main]
-  E --> F[删除分支]
-  F --> G{积累若干 Accepted}
-  G --> H["versions/版本号/<br/>归档并冻结"]
-  B -.暂停.-> I["Deferred<br/>留在 tasks/"]
-  I -.新分支新编号.-> B
-```
+- 活动中的任务与可选的活动阶段蓝图（如 `v1.6-blueprint.md`）暂存于 `docs/tasks/`。
+- 阶段里程碑或版本收工归档时：
+  1. 新建三段式目录 `docs/versions/<version>/` 及子目录 `docs/versions/<version>/tasks/`；
+  2. 将对应的已完成任务文件（**包含本次收工归档任务本身**）迁入 `docs/versions/<version>/tasks/`，如有活动阶段蓝图一并迁入 `docs/versions/<version>/` 根目录；
+  3. 编写 `docs/versions/<version>/README.md`（含完整任务索引表）与 `00-baseline-summary.md`；
+  4. 同步更新 `docs/README.md`、`docs/versions/README.md`、`docs/tasks/README.md`、三语根 `README*.md` 与相关规范入口。
+- 归档后该版本物理冻结，不回写新行为；历史冻结目录（`v1`–`v1.4`、`v1.5.0`）保持原貌不改写。

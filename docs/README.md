@@ -1,53 +1,40 @@
-# EiheiZone 文档
+# EiheiZone 文档中心
 
-本目录保存 EiheiZone 的正式工程文档。根目录下的现行文档随系统变化直接更新；`tasks/` 保存活跃任务，`versions/` 保存已封箱并冻结的历史版本；源代码、Migration 和自动化测试以仓库实现为准。
+本目录保存 EiheiZone 的工程架构、运维手册、开发与协作规范、活动任务、长期架构决策记录以及各阶段冻结归档。源代码、Alembic Migration 与自动化测试以仓库实现为准；真实 `.env`、数据库备份、家庭隐私数据、SSH 私钥与签名材料严禁进入本仓库。
 
-> 当前文档体系基线：T005（2026-11-08）；产品基线 `v1.5`。
+## 快速导航
 
-## 1. 现行文档
+- **面向日常开发与运维**：
+  - [中文根 README](../README.zh-CN.md) · [English README](../README.md) · [日本語 README](../README.ja.md)：项目介绍与本地快速配置
+  - [系统架构说明](architecture.md)：当前 `v1.5.0` 系统上下文、生产容器架构、7 个业务模块职责与数据安全边界
+  - [运维基线手册](operations.md)：CI/CD、自动部署、回滚、媒体清理与 COS 备份恢复
+- **面向协作流程与架构治理**：
+  - [工程协作规范](../AGENTS.md)：仓库边界、开工门禁（Hard Stop）、本地环境保护与按范围检查命令
+  - [活动任务工作区](tasks/README.md) · [规范索引](standards/README.md) · [任务与分支](standards/branching-and-tasks.md) · [开发流程](standards/development-process.md)
+  - [架构决策记录（ADR）](adr/README.md)：跨模块长期契约拍板索引与轻量模板
 
-日常开发、运维与架构查阅只看这四处（路径相对 `docs/`）：
+## 版本冻结归档
 
-| 文档 | 说明 |
-| --- | --- |
-| `architecture.md` | 当前系统上下文、生产容器架构、模块职责与数据安全边界 |
-| `operations.md` | CI/CD、自动部署、回滚、媒体清理与 COS 备份恢复手册 |
-| `standards/branching-and-tasks.md` | 分支命名、全局编号、任务生命周期与发版封箱 |
-| `standards/development-process.md` | 日常闭环、PR 检查、发布与变更同步 |
+- `v1.5.0`：家庭成员展示空间（`members`）、智能多格式上传与 299 张并发导入、480px 伴生缩略图与流式图库、近况动态九宫格修复、1:N 多回答主题 QA 与代问代答，以及对齐 Prisk 的任务工作流与轻量 ADR 升级，归档于 [versions/v1.5.0/](versions/v1.5.0/README.md)。
+- `v1.4`：微信通知、Post 评论、图片编辑清理、部署恢复，归档于 [versions/v1.4/](versions/v1.4/README.md)。
+- `v1.3`：图片预览、加载反馈、慢请求监控、HTTP/3 验证，归档于 [versions/v1.3/](versions/v1.3/README.md)。
+- `v1.2`：性能基线、公网诊断、纯文档变更跳过部署，归档于 [versions/v1.2/](versions/v1.2/README.md)。
+- `v1.1`：Post 多图、Family 发帖、QA 时间、SSH 自动部署，归档于 [versions/v1.1/](versions/v1.1/README.md)。
+- `v1.0`：初始版本需求、设计、计划、测试与发布材料，归档于 [versions/v1/](versions/v1/README.md)。
 
-## 2. 任务工作区
+完整版本索引与冻结规则见 [versions/README.md](versions/README.md)。
 
-日常任务在 `tasks/` 一题一档；`In Progress`、`Accepted`（待封箱）和 `Deferred` 任务都留在这里，封箱时再归档：
+## 文档分层
 
-- 任务模板：`tasks/_template.md`
-- frontmatter 契约：`schemas/task-frontmatter.schema.json`
-- `T001` 文档标准化与 v1.4 收口（`Accepted`，等待 v1.5 封箱）：`tasks/001-documentation-standardization.md`
-- `T002` COS 基础数据防灾（`Deferred`，原 V1.4 / 006）：`tasks/002-basic-disaster-recovery.md`
-- `T003` 文档体系与分支规范重构（`Accepted`）：`tasks/003-doc-governance.md`
-- `T004` 家庭成员展示空间（members）模块（`Accepted`）：`tasks/004-member-spaces.md`
-- `T005` 图片上传自适应缩放、多格式兼容与友好中文反馈优化（`Accepted`）：`tasks/005-smart-image-upload.md`
-- `T006` 家庭成员图库加载性能优化（`Accepted`）：`tasks/006-gallery-perf-thumbnails.md`
-- `T007` 限制近况动态图片上限为9张并修复九宫格显示（`In Progress`）：`tasks/007-post-image-limit.md`
-
-任务状态只有 `In Progress`、`Accepted`、`Deferred`；完整规则见 `standards/branching-and-tasks.md`。
-
-## 3. 版本归档
-
-`versions/` 只保存已封箱版本，归档后物理冻结。`v1.0`–`v1.4` 是历史归档；`v1.5` 尚未封箱，已完成任务仍留在 `tasks/`。
-
-| 版本 | 归档入口 |
-| --- | --- |
-| `v1.4` | `versions/v1.4/README.md` |
-| `v1.3` | `versions/v1.3/README.md` |
-| `v1.2` | `versions/v1.2/README.md` |
-| `v1.1` | `versions/v1.1/README.md` |
-| `v1.0` | `versions/v1/README.md` |
-
-`v1.5` 封箱时，再把 `tasks/` 中已 `Accepted` 的任务移入 `versions/v1.5/`。
-
-## 4. 图片资源
-
-文档图片与图表源文件集中在 `assets/`；根目录 README 的工作台截图也引用此处。已废弃流程的旧图仅作历史保留，不作为现行流程依据。
+| 路径 | 职责 | 生命周期 |
+| --- | --- | --- |
+| `architecture.md` | 当前 `v1.5.0` 工程实现架构、权限模型与数据契约 | 随实现更新 |
+| `operations.md` | CI/CD、自动部署、回滚与运维恢复手册 | 持续更新 |
+| `standards/` | 文档结构、任务与分支、开发流程规范 | 持续更新 |
+| `tasks/` | 当前活动任务、可选活动阶段蓝图与四节两段式模板 | 活动 |
+| `adr/` | 20–40 行轻量长期架构决策记录 | 按需新增 |
+| `versions/` | 各里程碑冻结归档（`v1`–`v1.4`、`v1.5.0`） | Frozen |
+| `assets/` | 现行架构图、工作台截图与图表源文件 | 随文档维护 |
 
 ## 公开边界
 
