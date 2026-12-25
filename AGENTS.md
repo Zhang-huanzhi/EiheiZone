@@ -1,98 +1,66 @@
-# Repository Guidelines
+# EiheiZone 工程协作规范
 
-## Communication
+## 1. 沟通与仓库边界
 
-- Answer user questions in Chinese.
-- Explain the scope before making modifications, and report the actual results and unverified items upon completion.
-- When the user only asks for an explanation, diagnosis, or review, do not modify files.
+- 使用中文回复用户；修改文件前先说明改动范围，完成后如实汇报实际结果与未验证项；当用户仅要求解释、诊断或审查时，不修改任何文件。
+- `eiheizone/` 为独立 Git 仓库根目录；上一级 `EiheiZone/` 目录与 `notes/` 不属于本仓库，不进行初始化、提交、推送或读写。
+- `backend/` 为 FastAPI（Python 3.14）工作区：`app/core/` 与 `app/db/` 保存配置、安全、错误与数据库基础；`app/modules/` 按 `router -> service -> repository` 组织业务，授权、事务与业务规则收敛在 Service；`alembic/versions/` 保存迁移脚本；`tests/` 保存测试。
+- `frontend/` 为 Next.js App Router（TypeScript）工作区：`src/app/` 放路由与布局，`src/features/` 放各领域代码，`src/components/` 放共享组件，`e2e/` 放 Playwright 测试，`public/` 放静态资源。
+- 代码与测试约定：Python 用 4 空格、`snake_case` 与 `PascalCase`；TypeScript 用 2 空格、`kebab-case` 文件名、`PascalCase` 组件与 `camelCase` 值；遵循 Ruff、ESLint 与 TypeScript 检查，已有模式足够时不引入新抽象。测试命名为 `test_*.py`、`*.test.ts(x)`、`*.spec.ts`，覆盖权限边界、校验、API 契约、事务、Migration 与 UI 变更，缺陷修复须补回归测试。
 
-## Planning
+## 2. 文档职责分工
 
-Before writing an implementation plan or editing code for a task, decide whether the approach is only a local choice or a lasting technical decision, and record the reason in the task document.
+- `README.md` / `README.zh-CN.md` / `README.ja.md`：对外项目简介与本地配置指南。
+- `docs/README.md`：中文文档总入口与全景索引。
+- `docs/architecture.md`：当前系统架构、模块职责、接口与数据安全边界。
+- `docs/operations.md`：CI/CD、自动部署、回滚、媒体清理与 COS 备份恢复手册。
+- `docs/standards/`：文档结构、任务与分支、开发流程等工程规范（唯一来源）。
+- `docs/tasks/`：当前活动任务、可选活动阶段蓝图与四节两段式标准模板 `_task-template.md`。
+- `docs/adr/`：长期架构决策记录（仅记易被后续会话推翻的跨模块/长期契约拍板）与轻量模板 `_adr-template.md`。
+- `docs/versions/`：已冻结的阶段归档记录（`v1`–`v1.4` 历史归档与 `v1.5.0` 起的三段式版本归档），冻结后不回写新行为。
+- `docs/assets/`：现行文档架构图与展示资产。
 
-- Use prose or a short options table for real implementation choices. Do not use a weighted decision matrix.
-- Do not add a parallel `.cursor/rules` file. This file is the instruction to follow while planning.
+## 3. 开发与任务工作流
 
-## Project Structure & Module Organization
+- 任何变更均须对应一条任务记录，文件格式为 `docs/tasks/NNN-short-name.md`（编号全局三位单调递增，下一可用编号统一以 `docs/tasks/README.md` 为准）。
+- 任务须包含 6 项 YAML 前言字段：`task_id`、`target_version`、`title`、`status`（`Proposed` / `In Progress` / `Accepted`）、`branch`、`date`。
+- 分支与任务一对一绑定，从最新 `main` 切出，命名形式为 `<type>/<三位任务编号>-<短英文名>`（类型限 `feat`、`fix`、`docs`、`refactor`、`chore`、`exp`，全小写 kebab-case，严禁带版本号）。同一任务的后续修改留在该分支，合入 `main` 后及时删除本地与远端分支。
+- **开工门禁（Hard Stop）**：未经用户确认前，禁止修改任何源码或核心文档。开启新任务时，须先建分支并**仅**编写 `docs/tasks/NNN-short-name.md` 第 1–2 节（`status: "In Progress"`），随后停止操作等待用户确认；确认后再实施变更、跑检查并补齐第 3–4 节（仅列关键入口与既有测试改动理由，不罗列全量改动文件清单）。以下两种情况免二次确认：① 用户已通过 `/plan` 批准等价方案；② 用户明确指令跳过确认直接实施。
+- 仅当变更涉及易被后续会话推翻的跨模块或长期契约拍板时，提议补充一条 20–40 行轻量 ADR（`docs/adr/`）；做架构或契约改动前先查看 `docs/adr/README.md`。不新增平行的 `.cursor/rules` 文件。
+- 文档记录以真实事实为主，不把计划写成结果，避免跨任务冗余套话。
+- 阶段里程碑收工时，已完成任务文档（自 `v1.5.0` 起含收工归档任务本身）迁入 `docs/versions/<version>/tasks/`；若存在活动阶段蓝图，一并迁入 `docs/versions/<version>/` 根目录。
 
-The deployable application is split into `backend/` and `frontend/`. FastAPI code lives in `backend/app/`; shared configuration, security, errors, and database setup belong in `core/` and `db/`. Business features live in `modules/` and follow `router -> service -> repository`. Backend tests mirror these domains under `backend/tests/`, and Alembic revisions are stored in `backend/alembic/versions/`.
+## 4. 本地环境与执行命令
 
-Next.js routes live in `frontend/src/app/`, domain code in `src/features/`, shared components in `src/components/`, browser tests in `frontend/e2e/`, and static assets in `frontend/public/`. Current engineering documentation is under `docs/`; frozen releases are in `docs/versions/`, while active tasks are recorded in `docs/tasks/`.
+### 本地环境保护
 
-## Build, Test, and Development Commands
+- 默认只修改仓库内已跟踪的源代码、测试、Migration 与文档；未经用户明确要求，不得创建、删除、移动、重建或修改 `backend/.venv`、`frontend/node_modules`、`.idea`、`.env`、`.next`、缓存、测试/覆盖率产物、Docker 容器/卷或任何仓库外路径（仅在用户明确要求修复当前 IDE 运行配置时，可将其中绝对路径改为 `$PROJECT_DIR$`，仍不得修改全局 IDE 配置）。
+- 未经用户明确要求，不得运行 `uv sync`、`uv pip install`、`pip install`、`npm install`、`npm ci` 或全局/系统包管理器，不得修改 PATH、注册表或 Shell/用户目录配置；后端优先使用现有 `backend/.venv/Scripts/{python,ruff}.exe`，前端优先使用 `frontend/node_modules/.bin`，依赖或路径缺失时仅报告等待决定。
+- 不得通过删除缓存或未跟踪文件“清理”工作树；不得使用 `git clean`、`git reset`、`git checkout --`、`git restore` 丢弃工作树内容；不得擅自切换或删除分支。
+- 测试、构建与迁移必须明确指向专用开发或测试数据库，严禁连接生产库或对开发库做破坏性操作；修改本机服务、数据库、容器或外部服务器前须先说明范围并获授权。
+- 不为验证启动长期驻留服务、后台进程或自动重载进程；需手动测试时仅给出启动命令与工作目录（除非用户明确要求代理启动管理）。
 
-Run commands from the repository root:
+### 检查命令
+
+变更完成后按实际改动范围运行对应检查（纯文档与规范任务仅需 `git diff --check` 及链接/边界核查，不机械执行无关的代码测试或构建）：
 
 ```powershell
-cd backend
-uv sync --locked
-.\.venv\Scripts\fastapi.exe dev app/main.py
-.\.venv\Scripts\python.exe -m pytest
-.\.venv\Scripts\ruff.exe check .
-
-cd ..\frontend
-npm ci
-npm run dev
-npm test
-npm run lint
-npm run typecheck
-npm run build
+backend/.venv/Scripts/ruff.exe check backend
+backend/.venv/Scripts/python.exe -m pytest -c backend/pyproject.toml backend/tests
+npm --prefix frontend run lint
+npm --prefix frontend run typecheck
+npm --prefix frontend test
+npm --prefix frontend run build
+git diff --check
 ```
 
-Use `frontend/e2e/run-local.ps1` for Playwright workflows. Run migrations and migration tests only against dedicated development or test databases.
+Playwright 端到端测试使用 `frontend/e2e/run-local.ps1`；Alembic 迁移与迁移测试仅面向专用开发或测试数据库执行。
 
-## Local Environment Protection
+## 5. 交付、Git 与生产运维边界
 
-- 默认只修改仓库内已跟踪的源代码、测试、Migration 和文档。不要把本机环境修复当作代码任务的一部分。
-- 未经用户明确要求，不得创建、删除、移动、重命名或重建 `backend/.venv`、`frontend/node_modules`、`.idea`、缓存目录、测试临时目录、覆盖率目录、Docker 容器/卷或任何仓库外路径。
-- 未经用户明确要求，不得运行 `uv sync`、`uv pip install`、`pip install`、`npm install`、`npm ci`、全局包管理器、系统包管理器或修改 PATH、注册表、IDE 全局设置、Shell 配置和用户目录配置。依赖缺失时先报告，不自动改变环境。
-- 不得通过删除缓存、测试临时目录或未跟踪文件来“清理”工作树；只报告权限或残留问题。清理必须得到用户明确授权，并且限定具体路径。
-- 不得使用 `git clean`、`git reset`、`git checkout --`、`git restore` 或其他会丢弃工作树内容的命令；不得擅自切换或删除分支。
-- 不得修改被 `.gitignore` 忽略的 `.idea`、`.env`、`.venv`、`node_modules`、`.next`、覆盖率和测试产物来解决代码问题。只有用户明确要求修复当前 IDE 项目运行配置时，才允许把该项目配置中的绝对路径改成 `$PROJECT_DIR$` 相对路径；仍不得修改 IDE 全局解释器、全局 SDK、注册表或用户目录配置。
-- 后端命令优先使用现有 `backend/.venv/Scripts/python.exe` 和 `backend/.venv/Scripts/ruff.exe`；前端命令优先使用现有 `frontend/node_modules/.bin`。如果路径不存在，只报告并等待用户决定，不自动创建替代环境。
-- 测试、构建和迁移命令必须明确目标数据库和输出目录；不得连接生产数据库，不得对开发数据库执行破坏性操作。任何需要修改本机服务、数据库、容器或外部服务器的操作都必须先说明范围并获得用户明确授权。
-- 不要为了验证而启动长期驻留服务、后台进程或自动重载进程；需要手动测试时只给出启动命令和项目内的工作目录，除非用户明确要求代理启动并管理服务。
-
-## Coding Style & Naming Conventions
-
-Python uses four spaces, `snake_case` functions and modules, and `PascalCase` classes. Keep authorization, transactions, and business rules in services. TypeScript uses two spaces, `kebab-case` filenames, `PascalCase` components, and `camelCase` values. Follow Ruff, ESLint, and TypeScript checks; avoid introducing a new abstraction when an existing project pattern is sufficient.
-
-## Testing Guidelines
-
-Name Pytest files `test_*.py`, Vitest files `*.test.ts(x)`, and Playwright files `*.spec.ts`. Cover permission boundaries, validation, API contracts, transactions, migrations, and changed UI behavior. Add a regression test for every bug fix. Never run automated tests against production data.
-
-## Commit & Pull Request Guidelines
-
-Use Conventional Commits, for example `feat(posts): add image support`, `fix(auth): reject expired sessions`, or `docs: update task workflow`. Keep `main` releasable. Pull requests should summarize behavior, link the issue or task document, identify migration or configuration impact, list checks run, and include screenshots for visible UI changes.
-
-### Branch, task, and PR naming
-
-Complete rules live in `docs/standards/branching-and-tasks.md`; the following is the short version.
-
-- One task uses one short-lived branch from the latest `main`.
-- Branch names use `<type>/<id>-<kebab-topic>`, for example `refactor/003-doc-governance`. Allowed types are `feat`, `fix`, `docs`, `refactor`, `chore`, and `exp`. Use strictly lowercase kebab-case and never include a version number.
-- Task files use `docs/tasks/NNN-kebab-topic.md`, the template at `docs/tasks/_template.md`, and the frontmatter contract at `docs/schemas/task-frontmatter.schema.json` (status values: `In Progress`, `Accepted`, `Deferred`; keep optional sections only when applicable).
-- Task numbers are global and monotonic (`T001`, `T002`, …) and are never reset per version. Reference tasks as `TNNN` in documents, commits, and PRs.
-- PR titles use `<type>(<scope>): <summary> [TNNN]`. The PR body links the task and summarizes scope, migration/configuration/deployment impact, checks run, and remaining risks.
-- When a task has two or more real implementation options, record the options and the reason for the choice in prose or a short table. Do not require a weighted decision matrix.
-
-## Git
-
-Git commands are allowed in this repository. Branch names follow the section above. Use Git carefully:
-
-- Later edits stay on that same branch. Do not open another branch for the same task, and do not split one change across several branches.
-- After that branch is merged, delete it locally and remotely immediately, then start the next piece of work from `main` on one new branch.
-- Status, diff, and log are fine. Commit, push, open a Pull Request, merge, or create a product tag only when the user explicitly asks.
-- The author and committer of every commit are Zhang Huanzhi `<zhanghuanzhi520@gmail.com>`. Do not add a `Co-authored-by` trailer for Cursor or any other agent.
-- Do not force-push, hard-reset, or rewrite published history unless the user explicitly asks.
-- Do not initialize, commit, or push the parent `EiheiZone` directory or `notes/` unless the user explicitly asks.
-
-## Security & Documentation
-
-Never commit `.env` files, credentials, real family data, database dumps, SSH or signing keys, or generated private artifacts. Do not rewrite frozen records in `docs/versions/` for new behavior; record new work in `docs/tasks/`.
-
-## Local Server Access
-
-- 进行已授权的服务器运维时，先读取本机忽略文件 `.local/server-login.md` 获取连接参数；不要反复向用户索要其中已经记录的信息。
-- 该文件只保存主机、端口、用户和本机私钥路径，不保存密码、私钥内容或验证码。
-- 连接前确认任务范围；优先使用密钥和标准 SSH 端口，必要时再尝试备用端口。
+- 允许查看 `git status`、`git diff`、`git log`；不自动执行 `git commit`、`git push`、创建/合并 PR、创建 Git Tag、强推或改写已发布历史，均须用户明确要求或在本地确认执行。
+- 提交遵循 Conventional Commits（如 `feat(posts): add image support`、`fix(auth): reject expired sessions`）；PR 标题格式为 `<type>(<scope>): <summary> [NNN]`，正文按 `.github/pull_request_template.md` 填写。
+- 每次提交的 Author 与 Committer 均为 `Zhang Huanzhi <zhanghuanzhi520@gmail.com>`，不添加任何 `Co-authored-by` 尾注。
+- 严禁提交 `.env` 文件、凭据、真实家庭数据、数据库导出、SSH/签名密钥或私密产物。
+- PR 须通过 `Backend`、`Frontend`、`Deployment artifacts` 三项 required checks 后方可合入 `main`；仅涉及 `docs/**`、根目录三份 README、`AGENTS.md`、`.github/pull_request_template.md` 或 `.github/workflows/**` 的合并由 `ci.yml` 跳过生产部署。
+- 进行已授权的服务器运维时，先读取本机忽略文件 `.local/server-login.md` 获取主机、端口、用户与本机私钥路径（不保存密码、私钥内容或验证码）；连接前确认任务范围，优先使用密钥和标准 SSH 端口，必要时再尝试备用端口。

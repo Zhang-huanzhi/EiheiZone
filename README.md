@@ -4,7 +4,7 @@ English | [简体中文](README.zh-CN.md) | [日本語](README.ja.md)
 
 EiheiZone is a private family information portal for sharing life updates, answering family questions, and recording significant expenses. It combines a public-facing feed with role-protected family and owner workspaces in one responsive web application.
 
-**Current version:** v1.5, a documentation and release-process standardization iteration after v1.4 closure. Product tags are created only after the release commit is merged and production verification succeeds.
+**Current version:** v1.5.0, including Family Member Spaces (`members`), smart multi-format uploads with 480px companion thumbnails, 9-image Post grid hardening, 1:N multi-answer Q&A with proxy flags, and workflow standardization. Product tags are created only after the release commit is merged and production verification succeeds.
 
 **Production site:** [https://eihei.zone](https://eihei.zone)
 
@@ -18,8 +18,9 @@ EiheiZone is a private family information portal for sharing life updates, answe
 
 - **Role-based access:** separate Public, Family, and Owner experiences, enforced by the backend.
 - **Posts:** Family and Owner users can publish text or image updates with `public` or `family` visibility; logged-in users can post flat text comments, and comment authors or the Owner can delete them; the Owner manages all Posts.
-- **Post images:** up to nine permission-checked images per Post, normalized to WebP and stored in a persistent media volume.
-- **Family Q&A:** Family and Owner users can ask questions in their own workspace; the Owner can answer them, with answer times visible in lists.
+- **Post images:** up to nine permission-checked images per Post in a responsive 9-grid layout, normalized to WebP and stored in a persistent media volume.
+- **Member Spaces:** 1:1 personal profiles and flat photo galleries per active member, supporting custom accent colors, up to 299 concurrent photo imports, and 480px WebP companion thumbnails.
+- **Family Q&A:** 1:N multi-answer topics where both Family and Owner users can ask and answer questions, with lightweight proxy flags (`is_proxy`) for recording spoken questions or answers.
 - **Significant expenses:** private family records with exact decimal amounts and ISO 4217 currency codes.
 - **Dashboard:** recent Posts, Q&A, and expenses aggregated without a separate dashboard table.
 - **Installable experience:** responsive web UI, PWA manifest, and production HTTPS deployment.
@@ -32,11 +33,11 @@ EiheiZone is a private family information portal for sharing life updates, answe
 | View public Posts | Yes | Yes | Yes |
 | View family-only Posts | No | Yes | Yes |
 | Publish text or image Posts | No | Yes | Yes |
-| Ask and view family questions | No | Yes | Yes |
+| Ask, view, and answer family questions | No | Yes | Yes |
+| View all Member Spaces and edit own space | No | Yes | Yes |
 | View significant expenses | No | Yes | Yes |
 | View the family Dashboard | No | Yes | Yes |
-| Manage all Posts and expenses | No | No | Yes |
-| Answer questions and use Owner Workspace | No | No | Yes |
+| Manage all Posts, Q&A, expenses, and Member Spaces | No | No | Yes |
 
 The application has no public registration or user-management page. Trusted operators create accounts and reset passwords with backend scripts.
 
@@ -75,7 +76,7 @@ eiheizone/
 |   |-- app/
 |   |   |-- core/         # Configuration, security, errors, pagination
 |   |   |-- db/           # SQLAlchemy session and model registry
-|   |   `-- modules/      # Auth, Posts, Q&A, Expenditures, Dashboard
+|   |   `-- modules/      # Auth, Posts, Members, Q&A, Expenditures, Notifications, Dashboard
 |   |-- scripts/          # Account and E2E setup tools
 |   `-- tests/            # Backend unit and integration tests
 |-- frontend/
@@ -87,7 +88,7 @@ eiheizone/
 `-- deploy.env.example
 ```
 
-Formal project documentation: `docs/README.md`. Release archives are in `docs/versions/`, including `docs/versions/v1.4/`; active tasks are recorded in `docs/tasks/`, and branch/numbering rules are in `docs/standards/branching-and-tasks.md`.
+Formal project documentation: `docs/README.md`. Release archives are in `docs/versions/`, including `docs/versions/v1.5.0/`; active tasks are tracked in `docs/tasks/README.md`, and branch/numbering rules are in `docs/standards/branching-and-tasks.md`.
 
 ## Local setup
 
@@ -212,6 +213,6 @@ The server keeps its production `.env`, deployment state, database, and media vo
 - The application UI is Chinese-only and requires a network connection; there is no offline family-data cache.
 - The application excludes registration, invitations, self-service password recovery, general file attachments beyond Post images, threaded comment replies, real-time chat, search, AI, and complete accounting/reporting.
 - The Owner can add, remove, and reorder images on published Posts; expired or orphaned media files are cleaned up periodically by `media-cleanup-worker` or via the maintenance script.
-- PostgreSQL and Post images are persisted in Docker named volumes. The encrypted COS backup script and isolated restore drill are verified, but daily cron scheduling and automated alerting remain deferred (`Deferred`), so host loss can still lose recent changes.
+- PostgreSQL and uploaded media (`post_images` and `member_images`) are persisted in Docker named volumes. The encrypted COS backup script and isolated restore drill are verified, but daily cron scheduling and automated alerting are not yet enabled, so host loss can still lose recent changes.
 - Re-run dependency audits and the full regression suite before broader deployment.
 - This repository does not contain production secrets, real family data, Android signing keys, or distributable Android packages.

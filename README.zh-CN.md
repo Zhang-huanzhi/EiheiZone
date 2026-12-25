@@ -4,7 +4,7 @@
 
 EiheiZone 是一个私密的家庭信息门户，用于分享生活近况、回答家人问题和记录重大支出。它在一个响应式 Web 应用中，同时提供公开内容、仅家人可见区域和 Owner 管理区。
 
-**当前版本：** v1.5，本次迭代完成文档、分支、PR 和版本收口规范化；产品 tag 仍需在发布提交合并且生产验证成功后创建。
+**当前版本：** v1.5.0，包含家庭成员展示空间（`members`）、智能多格式上传与 480px 伴生缩略图、动态九宫格修复、1:N 多回答家庭问答及协作工作流规范化；产品 tag 需在发布提交合并且生产验证成功后创建。
 
 **生产站点：** [https://eihei.zone](https://eihei.zone)
 
@@ -18,8 +18,9 @@ EiheiZone 是一个私密的家庭信息门户，用于分享生活近况、回�
 
 - **基于角色的访问控制：** Public、Family、Owner 使用不同区域，权限由后端强制执行。
 - **Post 近况：** Family 和 Owner 均可发布文字或图文近况，并选择 `public` 或 `family` 可见范围；登录用户可在 Post 下发布扁平文本评论，评论作者和 Owner 可删除评论；Owner 管理全部 Post。
-- **Post 图片：** 每条 Post 最多 9 张经后端鉴权的图片，统一处理为 WebP 并保存在持久媒体卷中。
-- **家庭问答：** Family 和 Owner 在各自区域提问，由 Owner 回答，列表同时显示回答时间。
+- **Post 图片：** 每条 Post 最多 9 张经后端鉴权的图片（响应式九宫格排版），统一转码为 WebP 保存在持久媒体卷中。
+- **家庭成员空间：** 每位活跃成员拥有独立个人主页与扁平瀑布流图库，支持自定义强调色、单次最多 299 张并发导入与 480px WebP 伴生缩略图懒加载。
+- **家庭问答：** 1:N 多回答主题结构，Family 与 Owner 均可提问和追加回答，并支持「代问」「代回答」标号。
 - **重大支出：** 仅家庭成员可见，金额使用精确十进制，币种使用 ISO 4217 代码。
 - **Dashboard：** 聚合近期 Post、QA 和 Expenditure，不建立独立 Dashboard 数据表。
 - **可安装体验：** 响应式页面、PWA Manifest 和生产 HTTPS 部署。
@@ -32,11 +33,11 @@ EiheiZone 是一个私密的家庭信息门户，用于分享生活近况、回�
 | 查看公开 Post | 可以 | 可以 | 可以 |
 | 查看仅家人可见 Post | 不可以 | 可以 | 可以 |
 | 发布文字或图文 Post | 不可以 | 可以 | 可以 |
-| 提交和查看家庭问题 | 不可以 | 可以 | 可以 |
+| 提交、查看与回答家庭问题 | 不可以 | 可以 | 可以 |
+| 查看全部成员空间并维护本人空间 | 不可以 | 可以 | 可以 |
 | 查看重大支出 | 不可以 | 可以 | 可以 |
 | 查看家庭 Dashboard | 不可以 | 可以 | 可以 |
-| 管理全部 Post 和支出 | 不可以 | 不可以 | 可以 |
-| 回答问题和使用 Owner Workspace | 不可以 | 不可以 | 可以 |
+| 管理全部 Post、问答、支出与成员空间 | 不可以 | 不可以 | 可以 |
 
 应用不提供公开注册或用户管理页面。可信运维人员通过后端脚本创建账号和重置密码。
 
@@ -75,7 +76,7 @@ eiheizone/
 |   |-- app/
 |   |   |-- core/         # 配置、安全、错误和分页
 |   |   |-- db/           # SQLAlchemy Session 与模型注册
-|   |   `-- modules/      # Auth、Post、QA、Expenditure、Dashboard
+|   |   `-- modules/      # Auth、Post、Members、QA、Expenditure、Notifications、Dashboard
 |   |-- scripts/          # 账号与 E2E 准备工具
 |   `-- tests/            # 后端单元测试与集成测试
 |-- frontend/
@@ -87,7 +88,7 @@ eiheizone/
 `-- deploy.env.example
 ```
 
-正式项目文档：`docs/README.md`。历史版本归档位于 `docs/versions/`，最新归档为 `docs/versions/v1.4/`；日常任务记录在 `docs/tasks/`，分支与编号规则见 `docs/standards/branching-and-tasks.md`。
+正式项目文档：`docs/README.md`。历史版本归档位于 `docs/versions/`，最新归档为 `docs/versions/v1.5.0/`；活动任务索引见 `docs/tasks/README.md`，分支与编号规则见 `docs/standards/branching-and-tasks.md`。
 
 ## 本地配置
 
@@ -212,6 +213,6 @@ E2E 脚本只使用 `eiheizone_test`，创建虚构账号，并临时使用 `310
 - 应用界面仅有中文，且必须联网使用；不会离线缓存家庭真实数据。
 - 应用不包括公开注册、邀请、自助找回密码、Post 图片以外的通用附件、嵌套评论回复、即时聊天、搜索、AI 和完整记账报表。
 - Owner 可在已发布 Post 中增删和重排图片；过期未关联图片与孤立文件由 `media-cleanup-worker` 定期清理，也可手工运行维护脚本。
-- PostgreSQL 和 Post 图片保存在 Docker named volume。COS 客户端加密备份脚本与隔离恢复演练已完成，但每日定时任务和自动告警尚未启用（`Deferred`），主机损坏仍可能造成近期变更丢失。
+- PostgreSQL 与媒体文件（`post_images`、`member_images`）保存在 Docker named volume。COS 客户端加密备份脚本与隔离恢复演练已完成，但每日定时任务和自动告警尚未启用，主机损坏仍可能造成近期变更丢失。
 - 扩大部署范围前应重新执行依赖审计和完整回归。
 - 本仓库不包含生产秘密、真实家庭数据、Android 签名密钥或可分发 Android 安装包。

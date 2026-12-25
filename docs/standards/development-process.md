@@ -1,43 +1,59 @@
-# 当前开发流程
+# EiheiZone 开发流程
 
-> 当前基线：T003 重构后（2026-11-05）；产品基线 `v1.5`。
+| 适用版本 | v1.5.0+ |
+| --- | --- |
+| 状态 | Active |
+| 更新时间 | 2026-12-25 |
+| 任务 | [009](../versions/v1.5.0/tasks/009-v15-archive-and-prisk-workflow.md) |
 
-本文档说明日常任务、检查、发布和文档同步方式。分支命名、任务编号与发版封箱规则见 `docs/standards/branching-and-tasks.md`，此处不重复定义。V1 初期的六阶段流程归档在 `docs/versions/v1/00b_v1_development_process.md`，不再作为日常模板。
+## 迭代生命周期
 
-## 1. 日常闭环
+所有变更均须建任务并遵循一任务一分支、四节两段式模板、开工门禁（Hard Stop）与收工同步冻结归档；完整定义以 [任务与分支](branching-and-tasks.md) 为唯一来源，此处不重复展开。同一目标下的后续提交与评审修复继续复用同一任务与分支。
 
-1. 在 `docs/tasks/` 用 `docs/tasks/_template.md` 新建 `NNN-kebab-topic.md`，填写 frontmatter 以及「背景与目标」「范围与不做事项」「验收标准」。
-2. 从最新 `main` 切出 `<type>/<NNN>-<kebab-topic>` 分支；同一任务的后续修改留在该分支。
-3. 实现代码、测试、Migration 和受影响的现行文档；任务文档只记录真实检查结果。
-4. 用 `<type>(<scope>): <summary> [TNNN]` 建 PR，链接任务文档，说明范围、数据/部署影响、验证结果与遗留风险。
-5. `Backend`、`Frontend`、`Deployment artifacts` 三项 required checks 通过后合并到 `main`；合并后立即删除分支。
-6. 任务状态改为 `Accepted`，留在 `docs/tasks/`；状态为 `Deferred` 的任务同样留在 `docs/tasks/`，写明已验证到哪一步、哪些能力尚未生效。
+## 分支、Pull Request 与部署
 
-不改变外部行为的小错字或局部维护，可直接写在提交与 PR 中，不必新建任务文档。
+- 从最新 `main` 创建与任务一对一的短期分支。代码、测试、Migration 与受影响文档在同一分支完成。允许查看 `status`、`diff` 和 `log`；提交、推送、PR、合并和创建 Tag 须由用户明确授权或本地执行。
+- PR 标题使用 `<type>(<scope>): <summary> [NNN]`，正文按 `.github/pull_request_template.md` 填写。
+- `Backend`、`Frontend`、`Deployment artifacts` 三项 CI required checks 全部通过后才可合并至 `main`；合并后立即删除本地与远端分支。
+- 合并到 `main` 后，仅当变更触碰运行时代码、部署脚本或会进入站点的静态资源时才触发 `main` CI 与生产自动部署；仅包含 `docs/**`、根目录三份 README、`AGENTS.md`、`.github/pull_request_template.md` 或 `.github/workflows/**` 的 push 在 PR 阶段完成检查，合入后不触发生产部署。
 
-做计划时，如果方案会影响多个模块、部署、安全或数据边界，或者以后的任务还得重做这个决定，就把取舍和影响范围写进任务文档。
+## 检查门槛
 
-## 2. Pull Request 与部署
+按实际改动范围执行对应本地检查（纯文档与规范任务仅需 `git diff --check` 及链接/边界核查，不机械执行无关的代码测试或构建）：
 
-- PR 标题使用 `<type>(<scope>): <summary> [TNNN]`。
-- `Backend`、`Frontend`、`Deployment artifacts` 三项 required checks 全部通过后才可合并。
-- 合并到 `main` 后，运行时代码、部署脚本和会进入站点的静态资源才会再次触发 `main` CI 与生产自动部署。只包含 `docs/**`、根目录三份 README、`AGENTS.md`、`.github/pull_request_template.md` 或 `.github/workflows/**` 的 push 在 PR 阶段完成检查，合并后不触发生产部署。
+```powershell
+backend/.venv/Scripts/ruff.exe check backend
+backend/.venv/Scripts/python.exe -m pytest -c backend/pyproject.toml backend/tests
+npm --prefix frontend run lint
+npm --prefix frontend run typecheck
+npm --prefix frontend test
+npm --prefix frontend run build
+git diff --check
+```
 
-## 3. 发版封箱
+- 涉及数据库结构变化时，须在专用开发或测试数据库执行 `alembic upgrade head` 验证，严禁连接生产数据库；
+- 涉及端到端浏览器主链路变更时，按需使用 `frontend/e2e/run-local.ps1` 验证；
+- 公开 API、权限模型、数据库契约或部署边界发生变化时，须在任务第 2 节写清兼容性；仅对易被后续会话推翻的跨模块/长期契约拍板另建 20–40 行轻量 ADR（参见 [`docs/adr/README.md`](../adr/README.md)）。
 
-当需要发布新版本、且已积累若干 `Accepted` 任务时，按 `docs/standards/branching-and-tasks.md` 第 6 节执行：
-
-1. 新建 `docs/versions/<版本号>/`，只移动 `Accepted` 任务文档；`In Progress`、`Deferred` 留在 `docs/tasks/`。
-2. 写 `docs/versions/<版本号>/README.md`，汇总完成项、Migration、验证证据和未包含能力。
-3. 更新 `docs/README.md` 与 `docs/versions/README.md` 入口，不保留空壳旧版本目录。
-4. 归档 PR 合并、生产部署（如涉及代码）和健康检查通过后，在对应 `main` 提交上创建 annotated tag（如 `v1.5`）和 GitHub Release。
-
-## 4. 变更同步清单
+## 变更同步清单
 
 | 变更内容 | 同步更新位置 |
 | --- | --- |
-| 新功能或缺陷修复 | 代码、回归测试、当次任务文档或 PR 验证记录 |
-| 数据库结构变化 | Alembic Migration、专用测试库升级验证记录 |
-| 系统组件或数据契约变化 | `docs/architecture.md` |
+| 新功能或缺陷修复 | 代码、回归测试、当次任务第 3 节验证记录 |
+| 数据库结构变化 | Alembic Migration、专用测试库升级验证记录、`docs/architecture.md` head 信息 |
+| 系统组件、权限或数据契约变化 | `docs/architecture.md`（跨模块长期拍板按需补轻量 ADR） |
 | 部署、回滚、备份或清理方式变化 | `docs/operations.md` |
-| 影响多个模块、部署、安全或数据边界，或以后还会重做的技术选择 | 写入当次任务文档的「方案与技术影响」 |
+| 活动任务新增或状态变化 | `docs/tasks/README.md` 活动任务表 |
+
+## 文件生命周期
+
+- `backend/app/`、`backend/alembic/`、`backend/tests/`、`frontend/src/`、`frontend/e2e/`、`tests/`：受版本控制的源码、迁移与测试；
+- `docs/versions/<version>/`：验收后的冻结版本归档，不回写新行为；
+- `docs/tasks/`：当前活动任务、可选活动阶段蓝图、总控 `README.md` 与标准模板 `_task-template.md`；
+- `docs/standards/`：文档结构、任务与分支、开发流程规范；
+- `docs/adr/`：长期有效的轻量架构决策记录；
+- `backend/.venv/`、`frontend/node_modules/`、`frontend/.next/`、`.env`、`.local/` 与测试/缓存产物：本地生成或私密文件，不纳入 Git。
+
+## 版本发布
+
+当积累若干 `Accepted` 任务需要封箱发版时，按 [任务与分支](branching-and-tasks.md) 的归档规则在收工任务分支完成 `docs/versions/<version>/` 归档与全仓文档同步。归档 PR 合并、生产部署（如涉及代码）与健康检查全部通过后，由维护者在确认提交上创建 annotated Git Tag（如 `v1.5.0`）与 GitHub Release。
